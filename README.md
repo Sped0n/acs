@@ -1,17 +1,17 @@
 # ACS
 
-ACS serves cache archives for Forgejo Runner 13. Workflow artifacts stay in Forgejo. ACS does not implement GitHub's cache service v2.
+ACS is a cache server for Forgejo Runner.
 
 ## Run beside the runner
 
 Build with Go 1.26 or use Nix:
 
-	nix build
-	./result/bin/acs -dir /var/cache/acs -max-gib 20 -secret-file /run/secrets/forgejo-cache
+```
+nix build
+./result/bin/acs -dir /var/cache/acs -max-gib 20 -secret-file /run/secrets/forgejo-cache
+```
 
 Set the runner's `cache.external_server` to `http://127.0.0.1:8085` and `cache.secret_url` to the shared secret file URL. Use a dedicated random secret, not the registration token. Keep the listener on loopback and the secret and cache directory out of job containers.
-
-The [NixOS runner example](examples/runner.nix) takes `acsPackage` from this flake, uses systemd credentials, and disables the old purge timer. To switch back, remove the external cache settings and restore the timer.
 
 ## Storage
 
