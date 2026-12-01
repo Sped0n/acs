@@ -1,0 +1,47 @@
+repos:
+  - repo: local
+    hooks:
+      - id: go-format
+        name: Format Go
+        entry: gofmt -w
+        language: system
+        files: '\.go$'
+
+      - id: nix-format
+        name: Format Nix
+        entry: nixfmt
+        language: system
+        files: '\.nix$'
+
+      - id: go-test
+        name: Test Go with race detection
+        entry: go test -race ./...
+        language: system
+        pass_filenames: false
+        files: '\.go$|^go\.(mod|sum)$|^flake\.(nix|lock)$|^\.pre-commit-config\.yaml$'
+
+      - id: gopls-check
+        name: Check gopls diagnostics (including hints)
+        # gopls prints diagnostics to stdout but does not fail when it finds them.
+        entry: >-
+          bash -o pipefail -c '
+          git ls-files -z -- "*.go" go.mod go.sum |
+          GOFLAGS="${GOFLAGS:+$GOFLAGS }-tags=integration" xargs -0 gopls check -severity=hint -- |
+          awk "{ print } END { exit (NR != 0) }"'
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: go-vet
+        name: Vet Go
+        entry: go vet ./...
+        language: system
+        pass_filenames: false
+        files: '\.go$|^go\.(mod|sum)$|^flake\.(nix|lock)$|^\.pre-commit-config\.yaml$'
+
+      - id: go-lint
+        name: Lint Go
+        entry: golangci-lint run ./...
+        language: system
+        pass_filenames: false
+        always_run: true
