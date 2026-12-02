@@ -15,7 +15,7 @@ Set the runner's `cache.external_server` to `http://127.0.0.1:8085` and `cache.s
 
 ## Inspect or clear the cache
 
-The Nix package installs `acs` and `acsctl`. For a Go build, run `go build -o acs .` and create the link with `ln -s acs acsctl` beside the binary.
+The Nix package installs `acs` and `acsctl`. For a Go build, run `go build -o acs ./cmd/acs` and create the link with `ln -s acs acsctl` beside the binary.
 
 ```sh
 sudo acsctl stats
