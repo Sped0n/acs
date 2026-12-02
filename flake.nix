@@ -2,7 +2,7 @@
   description = "Forgejo Actions cache server";
   inputs.nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
   outputs =
-    { self, ... }@inputs:
+    inputs:
     let
       goVersion = 26; # Change this to update the whole stack
       supportedSystems = [
@@ -27,22 +27,6 @@
       overlays.default = final: _: {
         go = final."go_1_${toString goVersion}";
       };
-
-      packages = forEachSupportedSystem (
-        { pkgs, ... }:
-        {
-          default = pkgs.buildGoModule {
-            pname = "acs";
-            version = "0.1.0";
-            src = self;
-            vendorHash = "sha256-yb9ons1/UroR33G4qvWTaBUS2LsYcdHWsEhAZHJQ2Kw=";
-            postInstall = ''
-              ln -s acs "$out/bin/acsctl"
-            '';
-            meta.mainProgram = "acs";
-          };
-        }
-      );
 
       devShells = forEachSupportedSystem (
         { pkgs, ... }:
