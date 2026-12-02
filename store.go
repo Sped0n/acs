@@ -31,6 +31,7 @@ type cacheKey struct {
 // The directory lock excludes other processes. mu serializes metadata and
 // budget changes; archive transfers run outside it on pinned, disjoint ranges.
 type store struct {
+	activity    activity
 	mu          sync.Mutex
 	dir         *os.File
 	db          *sql.DB

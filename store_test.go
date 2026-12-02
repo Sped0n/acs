@@ -86,6 +86,9 @@ func TestRecoveryPreservesRecencyWithMissingArchive(t *testing.T) {
 	// Lower the limit on restart. The most recently accessed entry must win,
 	// even though it was created first. The missing archive costs no space.
 	s := testStore(t, dir, 3)
+	if got := s.snapshot(); got.UsedBytes != 3 || got.EvictedArchives != 0 || got.EvictedBytes != 0 {
+		t.Fatalf("after startup trimming: %+v", got)
+	}
 	c := client{cacheHandler(s, []byte("secret")), h}
 	c.wantHit(t, "old", "old", oldest)
 	c.request(t, "GET", "/cache?keys=new&version=v", "", 204)

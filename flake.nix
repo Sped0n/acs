@@ -36,6 +36,9 @@
             version = "0.1.0";
             src = self;
             vendorHash = "sha256-yb9ons1/UroR33G4qvWTaBUS2LsYcdHWsEhAZHJQ2Kw=";
+            postInstall = ''
+              ln -s acs "$out/bin/acsctl"
+            '';
             meta.mainProgram = "acs";
           };
         }

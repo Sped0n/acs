@@ -57,7 +57,7 @@ func cacheHandler(s *store, secret []byte) http.Handler {
 				return
 			}
 			if err := handle(w, r, j); err != nil {
-				writeError(w, err)
+				s.writeError(w, err)
 			}
 		})
 	}
@@ -71,7 +71,7 @@ func cacheHandler(s *store, secret []byte) http.Handler {
 	return mux
 }
 
-func writeError(w http.ResponseWriter, err error) {
+func (s *store) writeError(w http.ResponseWriter, err error) {
 	var status int
 	switch {
 	case errors.Is(err, errRequest), errors.Is(err, errRange):
@@ -83,6 +83,9 @@ func writeError(w http.ResponseWriter, err error) {
 	case errors.Is(err, errTooLarge):
 		status = http.StatusRequestEntityTooLarge
 	case errors.Is(err, errFull):
+		s.mu.Lock()
+		s.activity.StorageRejections++
+		s.mu.Unlock()
 		status = http.StatusInsufficientStorage
 	default:
 		log.Printf("cache: %v", err)
@@ -168,6 +171,9 @@ func (s *store) findCache(w http.ResponseWriter, r *http.Request, j job) error {
 		return err
 	}
 	if id == 0 {
+		s.mu.Lock()
+		s.activity.LookupMisses++
+		s.mu.Unlock()
 		w.WriteHeader(http.StatusNoContent)
 		return nil
 	}
@@ -177,7 +183,13 @@ func (s *store) findCache(w http.ResponseWriter, r *http.Request, j job) error {
 		return errRequest
 	}
 	location := proxy.JoinPath(runID, api, "artifacts", strconv.FormatInt(id, 10))
-	return reply(w, map[string]string{"result": "hit", "cacheKey": key, "archiveLocation": location.String()})
+	if err = reply(w, map[string]string{"result": "hit", "cacheKey": key, "archiveLocation": location.String()}); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.activity.LookupHits++
+	s.mu.Unlock()
+	return nil
 }
 
 func (s *store) downloadArchive(w http.ResponseWriter, r *http.Request, j job) error {

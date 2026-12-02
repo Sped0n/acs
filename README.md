@@ -6,12 +6,24 @@ ACS is a cache server for Forgejo Runner.
 
 Build with Go 1.26 or use Nix:
 
-```
+```sh
 nix build
 ./result/bin/acs -dir /var/cache/acs -max-gib 20 -secret-file /run/secrets/forgejo-cache
 ```
 
 Set the runner's `cache.external_server` to `http://127.0.0.1:8085` and `cache.secret_url` to the shared secret file URL. Use a dedicated random secret, not the registration token. Keep the listener on loopback and the secret and cache directory out of job containers.
+
+## Inspect or clear the cache
+
+The Nix package installs `acs` and `acsctl`. For a Go build, run `go build -o acs .` and create the link with `ln -s acs acsctl` beside the binary.
+
+```sh
+sudo acsctl stats
+sudo acsctl stats -json
+sudo acsctl clear
+```
+
+Use `-socket PATH` on either command to select a different socket.
 
 ## Storage
 

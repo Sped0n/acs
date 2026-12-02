@@ -38,6 +38,7 @@ func openStore(root string, limit int64) (*store, error) {
 	if limit <= 0 {
 		return nil, errors.New("cache size must be positive")
 	}
+	started := time.Now().UTC()
 	path, err := filepath.Abs(filepath.Join(root, "acs-v2"))
 	if err != nil {
 		return nil, err
@@ -65,6 +66,7 @@ func openStore(root string, limit int64) (*store, error) {
 	if err := s.recover(); err != nil {
 		return nil, errors.Join(err, s.close())
 	}
+	s.activity = activity{StartedAt: started} // startup trimming is not a workflow eviction
 	return s, nil
 }
 
@@ -145,6 +147,13 @@ func (s *store) recover() error {
 }
 
 func (s *store) remove(id, size int64) error {
+	if err := s.forget(id, size); err != nil {
+		return err
+	}
+	return s.unlink(id)
+}
+
+func (s *store) forget(id, size int64) error {
 	if _, err := s.db.Exec(`DELETE FROM entries WHERE id = ?`, id); err != nil {
 		return err
 	}
@@ -153,7 +162,7 @@ func (s *store) remove(id, size int64) error {
 		delete(s.uploads, id)
 	}
 	s.garbage[id] = size
-	return s.unlink(id)
+	return nil
 }
 
 func (s *store) unlink(id int64) error {
@@ -198,7 +207,12 @@ func (s *store) makeRoom(extra int64) error {
 		return errFull
 	}
 	for _, c := range victims {
-		if err := s.remove(c.id, c.size); err != nil {
+		if err := s.forget(c.id, c.size); err != nil {
+			return err
+		}
+		s.activity.EvictedArchives++
+		s.activity.EvictedBytes += uint64(c.size)
+		if err := s.unlink(c.id); err != nil {
 			return err
 		}
 	}
