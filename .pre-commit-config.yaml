@@ -13,6 +13,13 @@ repos:
         language: system
         files: '\.nix$'
 
+      - id: go-version-sync
+        name: Sync go.mod with Nix
+        entry: bash scripts/sync-go-version.sh
+        language: system
+        pass_filenames: false
+        files: '^(go\.mod|flake\.(nix|lock)|scripts/sync-go-version\.sh|\.pre-commit-config\.yaml)$'
+
       - id: go-test
         name: Test Go with race detection
         entry: go test -race ./...
